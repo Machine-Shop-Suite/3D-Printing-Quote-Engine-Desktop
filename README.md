@@ -13,7 +13,7 @@ A professional, standalone desktop application for calculating accurate 3D print
 
 **[Download](https://github.com/Machine-Shop-Suite/3D-Printing-Quote-Engine-Desktop/releases) • [Documentation](README_DESKTOP.md) • [Report Bug](https://github.com/Machine-Shop-Suite/3D-Printing-Quote-Engine-Desktop/issues)**
 
-![Screenshot Placeholder](https://via.placeholder.com/800x400/ff5733/ffffff?text=Machine+Shop+Suite+Screenshot)
+![Screenshot Placeholder](./assets/screenshot.png)
 
 </div>
 
