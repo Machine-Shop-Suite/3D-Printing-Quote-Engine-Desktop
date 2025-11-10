@@ -1,0 +1,283 @@
+"""
+Utility functions for 3D printing quote engine
+"""
+import os
+import subprocess
+import re
+
+
+def allowed_file(filename):
+    """
+    Check if the uploaded file has an allowed extension
+
+    Args:
+        filename: Name of the file to check
+
+    Returns:
+        bool: True if file extension is allowed, False otherwise
+    """
+    ALLOWED_EXTENSIONS = {'stl'}
+    return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
+
+
+def convert_stl_to_gcode(input_path, output_path, params, slicer_path):
+    """
+    Convert STL file to G-code using PrusaSlicer
+
+    Args:
+        input_path: Path to input STL file
+        output_path: Path to output G-code file
+        params: Dictionary containing slicing parameters
+        slicer_path: Path to PrusaSlicer executable
+
+    Returns:
+        tuple: (success: bool, error_message: str or None)
+    """
+    try:
+        # Check if input file exists
+        if not os.path.exists(input_path):
+            return False, f"Input STL file not found: {input_path}"
+
+        # Check if slicer exists
+        if not os.path.exists(slicer_path):
+            error_msg = f"PrusaSlicer not found at: {slicer_path}\n\n"
+            error_msg += "SETUP INSTRUCTIONS:\n"
+            error_msg += "1. Download PrusaSlicer from: https://www.prusa3d.com/page/prusaslicer_424/\n"
+            error_msg += "2. Extract the ZIP file\n"
+            error_msg += "3. Copy 'prusa-slicer-console.exe' to the 'slicer' folder\n"
+            error_msg += f"   Expected location: {slicer_path}"
+            return False, error_msg
+
+        # Verify slicer is executable (skip detailed check, will fail properly during slicing if broken)
+        # PrusaSlicer doesn't support --version, so we can't easily test it without actually running it
+
+        # Build PrusaSlicer command
+        cmd = [
+            slicer_path,
+            '--export-gcode',
+            input_path,
+            '--output', output_path,
+            '--layer-height', str(params.get('layer_height', 0.2)),
+            '--fill-density', f"{params.get('infill_density', 20)}%",
+            '--bed-temperature', str(params.get('bed_temp', 60)),
+            '--temperature', str(params.get('extruder_temp', 210)),
+            '--perimeter-speed', str(params.get('perimeter_speed', 60)),
+            '--infill-speed', str(params.get('infill_speed', 80)),
+            '--solid-infill-speed', str(params.get('solid_infill_speed', 60)),
+        ]
+
+        # Add support material if enabled
+        if params.get('support', False):
+            cmd.extend(['--support-material'])
+
+        # Log the command for debugging
+        print(f"Running PrusaSlicer command: {' '.join(cmd)}")
+
+        # Run PrusaSlicer
+        result = subprocess.run(
+            cmd,
+            capture_output=True,
+            text=True,
+            timeout=300  # 5 minute timeout
+        )
+
+        # Log output for debugging
+        if result.stdout:
+            print(f"PrusaSlicer stdout: {result.stdout[:500]}")  # First 500 chars
+        if result.stderr:
+            print(f"PrusaSlicer stderr: {result.stderr[:500]}")  # First 500 chars
+
+        if result.returncode != 0:
+            error_msg = "Slicing failed!\n\n"
+
+            if result.stderr:
+                error_msg += f"Error details:\n{result.stderr}\n\n"
+
+            if result.stdout:
+                error_msg += f"Output:\n{result.stdout}\n\n"
+
+            error_msg += "TROUBLESHOOTING:\n"
+            error_msg += "1. Check if your STL file is valid\n"
+            error_msg += "2. Try with a simpler STL file\n"
+            error_msg += "3. Run test_slicer.py to diagnose issues\n"
+            error_msg += f"4. Check logs/desktop_app.log for details\n"
+            error_msg += f"5. Verify PrusaSlicer at: {slicer_path}"
+
+            return False, error_msg
+
+        # Check if output file was created
+        if not os.path.exists(output_path):
+            error_msg = "G-code file was not created!\n\n"
+            error_msg += f"Expected output: {output_path}\n\n"
+            error_msg += "Possible causes:\n"
+            error_msg += "1. Disk space full\n"
+            error_msg += "2. Permission denied to write to temp folder\n"
+            error_msg += "3. PrusaSlicer failed silently\n"
+            error_msg += "4. Invalid output path"
+            return False, error_msg
+
+        return True, None
+
+    except subprocess.TimeoutExpired:
+        error_msg = "Slicing timeout (>5 minutes)\n\n"
+        error_msg += "Possible causes:\n"
+        error_msg += "1. STL file is too complex or large\n"
+        error_msg += "2. PrusaSlicer is hanging\n"
+        error_msg += "3. System resources low\n\n"
+        error_msg += "Try:\n"
+        error_msg += "1. Simplify your STL model\n"
+        error_msg += "2. Reduce file size\n"
+        error_msg += "3. Close other applications"
+        return False, error_msg
+    except FileNotFoundError as e:
+        error_msg = f"File not found error: {str(e)}\n\n"
+        error_msg += "This usually means:\n"
+        error_msg += "1. PrusaSlicer path is incorrect\n"
+        error_msg += "2. Missing DLL files\n"
+        error_msg += "3. Corrupted installation"
+        return False, error_msg
+    except Exception as e:
+        error_msg = f"Unexpected error during slicing: {str(e)}\n\n"
+        error_msg += f"Error type: {type(e).__name__}\n"
+        error_msg += "Run test_slicer.py for detailed diagnostics"
+        return False, error_msg
+
+
+def extract_filament_usage(gcode_path):
+    """
+    Extract filament usage and print time from G-code file
+
+    Args:
+        gcode_path: Path to G-code file
+
+    Returns:
+        dict: Dictionary containing filament usage and time information
+    """
+    try:
+        filament_used_mm = None
+        filament_used_g = None
+        filament_used_cm3 = None
+        estimated_time_seconds = None
+
+        with open(gcode_path, 'r', encoding='utf-8', errors='ignore') as f:
+            content = f.read()
+
+            # Try different PrusaSlicer comment formats
+            # Format 1: ; filament used [mm] = 1234.56
+            mm_match = re.search(r';\s*filament\s+used\s*\[mm\]\s*=\s*([\d.]+)', content, re.IGNORECASE)
+            if mm_match:
+                filament_used_mm = float(mm_match.group(1))
+
+            # Format 2: ; filament used [g] = 12.34
+            g_match = re.search(r';\s*filament\s+used\s*\[g\]\s*=\s*([\d.]+)', content, re.IGNORECASE)
+            if g_match:
+                filament_used_g = float(g_match.group(1))
+
+            # Format 3: ; filament used [cm3] = 12.34
+            cm3_match = re.search(r';\s*filament\s+used\s*\[cm3\]\s*=\s*([\d.]+)', content, re.IGNORECASE)
+            if cm3_match:
+                filament_used_cm3 = float(cm3_match.group(1))
+
+            # Alternative format: ; filament_used_g = 12.34
+            if filament_used_g is None:
+                alt_g_match = re.search(r';\s*filament_used_g\s*=\s*([\d.]+)', content, re.IGNORECASE)
+                if alt_g_match:
+                    filament_used_g = float(alt_g_match.group(1))
+
+            # Alternative format: ; filament_used_mm = 1234.56
+            if filament_used_mm is None:
+                alt_mm_match = re.search(r';\s*filament_used_mm\s*=\s*([\d.]+)', content, re.IGNORECASE)
+                if alt_mm_match:
+                    filament_used_mm = float(alt_mm_match.group(1))
+
+            # Time parsing - multiple formats
+            # Format 1: ; estimated printing time (normal mode) = 1h 23m 45s
+            time_match = re.search(r';\s*estimated\s+printing\s+time.*?=\s*(.+?)(?:\n|$)', content, re.IGNORECASE)
+            if time_match:
+                time_str = time_match.group(1).strip()
+
+                hours = 0
+                minutes = 0
+                seconds = 0
+
+                hour_match = re.search(r'(\d+)\s*h', time_str, re.IGNORECASE)
+                if hour_match:
+                    hours = int(hour_match.group(1))
+
+                min_match = re.search(r'(\d+)\s*m(?:in)?', time_str, re.IGNORECASE)
+                if min_match:
+                    minutes = int(min_match.group(1))
+
+                sec_match = re.search(r'(\d+)\s*s', time_str, re.IGNORECASE)
+                if sec_match:
+                    seconds = int(sec_match.group(1))
+
+                estimated_time_seconds = hours * 3600 + minutes * 60 + seconds
+
+        # Validate we got the essential data
+        if filament_used_mm is None and filament_used_cm3 is None:
+            # Try to estimate from G-code commands (fallback)
+            filament_used_mm = estimate_filament_from_extrusion(gcode_path)
+
+        if estimated_time_seconds is None or estimated_time_seconds == 0:
+            estimated_time_seconds = 3600  # Default 1 hour if not found
+
+        # Convert cm3 to mm if needed
+        if filament_used_mm is None and filament_used_cm3 is not None:
+            # Convert cm3 to length: volume = π * r² * length
+            # r = 1.75/2 = 0.0875cm, length_cm = volume / (π * r²)
+            filament_radius_cm = 0.175 / 2
+            length_cm = filament_used_cm3 / (3.14159 * (filament_radius_cm ** 2))
+            filament_used_mm = length_cm * 10  # cm to mm
+
+        if filament_used_mm is None:
+            filament_used_mm = 1000  # Default 1 meter
+
+        # Calculate weight if not found
+        if filament_used_g is None:
+            if filament_used_cm3 is not None:
+                # Use cm3 directly with PLA density
+                filament_used_g = filament_used_cm3 * 1.24
+            else:
+                # Calculate from length
+                # Volume = π * r² * length
+                filament_radius_cm = 0.175 / 2  # 1.75mm diameter
+                volume_cm3 = 3.14159 * (filament_radius_cm ** 2) * (filament_used_mm / 10)
+                filament_used_g = volume_cm3 * 1.24  # PLA density
+
+        return {
+            'filament_length_mm': round(filament_used_mm, 2),
+            'filament_weight_g': round(filament_used_g, 2),
+            'estimated_time_seconds': estimated_time_seconds,
+            'estimated_time_hours': round(estimated_time_seconds / 3600, 2)
+        }
+
+    except Exception as e:
+        # Return default values instead of error
+        return {
+            'filament_length_mm': 1000,
+            'filament_weight_g': 3.0,
+            'estimated_time_seconds': 3600,
+            'estimated_time_hours': 1.0,
+            'warning': f'Using estimated values. Parse error: {str(e)}'
+        }
+
+
+def estimate_filament_from_extrusion(gcode_path):
+    """
+    Estimate filament length from E values in G-code (fallback method)
+    """
+    try:
+        total_extrusion = 0
+        with open(gcode_path, 'r', encoding='utf-8', errors='ignore') as f:
+            for line in f:
+                if line.startswith('G1') and 'E' in line:
+                    # Extract E value
+                    e_match = re.search(r'E([\d.]+)', line)
+                    if e_match:
+                        e_val = float(e_match.group(1))
+                        if e_val > total_extrusion:
+                            total_extrusion = e_val
+        return total_extrusion if total_extrusion > 0 else 1000
+    except:
+        return 1000

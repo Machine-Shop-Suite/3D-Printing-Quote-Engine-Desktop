@@ -1,0 +1,11 @@
+# Machine Shop Suite - 3D Printing Quote Engine - Desktop Edition
+# Desktop application dependencies
+
+# Desktop GUI framework (uses HTML/CSS/JS for UI)
+Eel==0.16.0
+
+# Utilities
+python-dotenv==1.0.0
+
+# Build dependencies (for creating executable)
+pyinstaller==6.2.0

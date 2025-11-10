@@ -1,0 +1,276 @@
+{
+  "application": {
+    "description": "3D Printing Quote Engine",
+    "name": "Machine Shop Suite",
+    "version": "1.0.0"
+  },
+  "file_settings": {
+    "allowed_extensions": [
+      "stl"
+    ],
+    "max_file_size_mb": 100,
+    "upload_timeout_seconds": 300
+  },
+  "infill_options": {
+    "default_percentage": 20,
+    "max_percentage": 100,
+    "min_percentage": 5,
+    "recommended": {
+      "functional": 40,
+      "prototype": 10,
+      "solid": 100,
+      "standard": 20,
+      "structural": 80
+    }
+  },
+  "materials": {
+    "abs": {
+      "bed_temp": 90,
+      "colors": [
+        "White",
+        "Black",
+        "Red",
+        "Blue",
+        "Natural"
+      ],
+      "density_g_cm3": 1.04,
+      "description": "Strong and durable, heat resistant, good for functional parts",
+      "extruder_temp": 245,
+      "infill_speed": 160,
+      "name": "ABS (Acrylonitrile Butadiene Styrene)",
+      "per_gram_price": 1.2,
+      "perimeter_speed": 80,
+      "post_processing": {
+        "vapor_smoothing": {
+          "available": true,
+          "description": "Acetone vapor smoothing for glossy finish",
+          "price": 5000
+        }
+      },
+      "price_per_kg": 1000,
+      "solid_infill_speed": 140
+    },
+    "custom_material_1762404255144": {
+      "bed_temp": 60,
+      "density_g_cm3": 1.2,
+      "description": "Custom material",
+      "extruder_temp": 200,
+      "infill_speed": 80,
+      "name": "ABCD",
+      "per_gram_price": 0.8,
+      "perimeter_speed": 50,
+      "price_per_kg": 600
+    },
+    "custom_material_1762404283328": {
+      "bed_temp": 60,
+      "density_g_cm3": 1.2,
+      "description": "Custom material",
+      "extruder_temp": 200,
+      "infill_speed": 80,
+      "name": "New Material",
+      "per_gram_price": 1.2,
+      "perimeter_speed": 50,
+      "price_per_kg": 1000
+    },
+    "nylon": {
+      "bed_temp": 80,
+      "colors": [
+        "Natural",
+        "Black",
+        "White"
+      ],
+      "density_g_cm3": 1.14,
+      "description": "Very strong and durable, excellent layer adhesion",
+      "extruder_temp": 250,
+      "infill_speed": 100,
+      "name": "Nylon (Polyamide)",
+      "per_gram_price": 2.5,
+      "perimeter_speed": 60,
+      "price_per_kg": 1800,
+      "solid_infill_speed": 80
+    },
+    "petg": {
+      "bed_temp": 70,
+      "colors": [
+        "Clear",
+        "White",
+        "Black",
+        "Blue",
+        "Red"
+      ],
+      "density_g_cm3": 1.27,
+      "description": "Strong, flexible, chemical resistant, food-safe option",
+      "extruder_temp": 240,
+      "infill_speed": 150,
+      "name": "PETG (Polyethylene Terephthalate Glycol)",
+      "per_gram_price": 1.2,
+      "perimeter_speed": 70,
+      "price_per_kg": 1000,
+      "solid_infill_speed": 120
+    },
+    "pla": {
+      "bed_temp": 55,
+      "colors": [
+        "White",
+        "Black",
+        "Red",
+        "Blue",
+        "Green",
+        "Yellow",
+        "Orange",
+        "Gray"
+      ],
+      "density_g_cm3": 1.24,
+      "description": "Easy to print, biodegradable, good for prototypes",
+      "extruder_temp": 215,
+      "infill_speed": 180,
+      "name": "PLA (Polylactic Acid)",
+      "per_gram_price": 10,
+      "perimeter_speed": 100,
+      "price_per_kg": 800,
+      "solid_infill_speed": 160
+    },
+    "tpu": {
+      "bed_temp": 60,
+      "colors": [
+        "Black",
+        "White",
+        "Red",
+        "Blue",
+        "Clear"
+      ],
+      "density_g_cm3": 1.21,
+      "description": "Flexible and elastic, excellent for grips and cushioning",
+      "extruder_temp": 230,
+      "infill_speed": 40,
+      "name": "TPU (Thermoplastic Polyurethane)",
+      "per_gram_price": 2,
+      "perimeter_speed": 30,
+      "price_per_kg": 1500,
+      "solid_infill_speed": 35
+    }
+  },
+  "post_processing": {
+    "custom_pp_1762405202965": {
+      "description": "Custom post-processing service",
+      "enabled": true,
+      "name": "Vapor Smoothning",
+      "price": 500
+    }
+  },
+  "pricing": {
+    "base_cost": 150,
+    "currency": "INR",
+    "currency_symbol": "\u20b9",
+    "depreciation_per_hour": 50,
+    "electricity_rate_per_kwh": 7,
+    "gst_rate": 0.18,
+    "other_costs_per_print": 20,
+    "pricing_mode": "per_gram",
+    "printer_power_watts": 1000
+  },
+  "print_quality": {
+    "draft": {
+      "description": "Fastest print, visible layers, good for prototypes",
+      "layer_height": 0.3,
+      "name": "Draft (Fast)"
+    },
+    "fine": {
+      "description": "Higher detail, longer print time",
+      "layer_height": 0.15,
+      "name": "Fine (Detailed)"
+    },
+    "standard": {
+      "description": "Good balance of speed and quality",
+      "layer_height": 0.2,
+      "name": "Standard (Balanced)"
+    },
+    "ultra_fine": {
+      "description": "Best quality, slowest print, minimal layer lines",
+      "layer_height": 0.1,
+      "name": "Ultra Fine (Maximum Detail)"
+    }
+  },
+  "printers": {
+    "bambu_x1": {
+      "bed_size_mm": [
+        256,
+        256,
+        256
+      ],
+      "brim": {
+        "available": true,
+        "default_width_mm": 5
+      },
+      "description": "Bambu Lab X1 Carbon high-speed printer",
+      "enabled": true,
+      "markup_multiplier": 1.3,
+      "max_print_speed_mm_s": 500,
+      "name": "Bambu Lab X1 Carbon",
+      "nozzle_diameter_mm": 0.4,
+      "supports": {
+        "available": true,
+        "default": false
+      }
+    },
+    "custom_printer_1762404297240": {
+      "bed_size_mm": [
+        200,
+        200,
+        200
+      ],
+      "description": "Custom printer",
+      "enabled": true,
+      "markup_multiplier": 1.3,
+      "max_print_speed_mm_s": 150,
+      "name": "P2S",
+      "nozzle_diameter_mm": 0.4
+    },
+    "ender3_v2": {
+      "bed_size_mm": [
+        220,
+        220,
+        250
+      ],
+      "brim": {
+        "available": true,
+        "default_width_mm": 5
+      },
+      "description": "Creality Ender 3 V2 budget FDM printer",
+      "enabled": true,
+      "markup_multiplier": 1.3,
+      "max_print_speed_mm_s": 180,
+      "name": "Creality Ender 3 V2",
+      "nozzle_diameter_mm": 0.4,
+      "supports": {
+        "available": true,
+        "default": false
+      }
+    },
+    "prusa_mk3s": {
+      "bed_size_mm": [
+        250,
+        210,
+        210
+      ],
+      "brim": {
+        "available": true,
+        "default_width_mm": 5
+      },
+      "description": "Original Prusa i3 MK3S+ FDM printer",
+      "enabled": true,
+      "markup_multiplier": 1.3,
+      "max_print_speed_mm_s": 200,
+      "name": "Prusa i3 MK3S+",
+      "nozzle_diameter_mm": 0.4,
+      "supports": {
+        "available": true,
+        "default": false
+      }
+    }
+  },
+  "slicer": {
+    "path": "C:\\Users\\siddh\\OneDrive\\Desktop\\Burst Neuron\\BuildASAP\\PrusaSlicer-2.9.2\\prusa-slicer-console.exe",
+    "timeout_seconds": 300
+  }
+}

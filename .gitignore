@@ -1,0 +1,51 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Virtual Environment
+venv/
+env/
+ENV/
+
+# Build artifacts
+build/
+dist/
+*.egg-info/
+
+# Logs
+logs/
+*.log
+
+# Test files (STL files can be large)
+test_files/*.stl
+test_files/*.gcode
+!test_files/.gitkeep
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.claude/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Temporary files
+*.tmp
+*.bak
+*.cache
+
+# PrusaSlicer (not included in repo, user must download)
+slicer/*.exe
+slicer/*.dll
+!slicer/.gitkeep
+
+# User-specific config (optional - users may want to track their config)
+# config.json
